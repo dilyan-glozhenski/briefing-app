@@ -10,7 +10,7 @@ import { useAnalysis } from "@/hooks/useAnalysis";
 import { Phase } from "@/lib/contract/types";
 
 export function Wizard() {
-    const [scenarioId, setScenarioId] = useState<ScenarioId>("generation-stopped");
+    const [scenarioId, setScenarioId] = useState<ScenarioId>("briefing-empty");
     const view: ViewState = SCENARIOS[scenarioId];
     const analysis = useAnalysis();
     const [briefing, setBriefing] = useState("");
@@ -21,11 +21,24 @@ export function Wizard() {
         if (outcome.status === "completed") setPhase("reviewing");
     }
 
+    const selectScenario = (id: ScenarioId) => {
+        setScenarioId(id);
+        setBriefing(SCENARIOS[id].briefing);
+        setPhase(SCENARIOS[id].phase);
+    };
+
+    const onStartOver = () => {
+        setScenarioId("briefing-empty");
+        setBriefing("");
+        setPhase("briefing");
+        analysis.reset();
+    }
+
     return (
         <main className="app">
             <header className="w row">
                 <strong>Briefing Analyst</strong>
-                <button type="button" className="btn-secondary" onClick={() => setScenarioId("briefing-empty")}>
+                <button type="button" className="btn-secondary" onClick={onStartOver}>
                     Start over
                 </button>
             </header>
@@ -49,6 +62,18 @@ export function Wizard() {
                     onChange={analysis.setPriorities}
                     onBack={() => setPhase("briefing")}
                     onGenerate={(approved) => { /* next step: start generation with `approved` */ }}
+                />
+            )}
+            {view.phase === "generating" && (
+                <RecommendationsStep
+                    text={view.text}
+                    status={view.runStatus}
+                    error={view.error}
+                    messages={view.messages}
+                    onStop={() => selectScenario("generation-stopped")}
+                    onRegenerate={() => selectScenario("generating-streaming")}
+                    onRetry={() => selectScenario("generating-streaming")}
+                    onSendFollowUp={() => selectScenario("followup-streaming")}
                 />
             )}
         </main>

@@ -2,10 +2,6 @@ import { runAnalysis } from "@/lib/analysis/runAnalysis";
 import { analyzeRequestSchema, firstIssueMessage } from "@/lib/contract/schemas";
 import { createSseRun, sseFailureResponse } from "@/lib/sse/server";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
-/** Dev convenience: a briefing containing this token makes the analysis fail (never in production). */
 const DEV_FAIL_TOKEN = "#fail";
 
 function runIdFrom(body: unknown): string {
