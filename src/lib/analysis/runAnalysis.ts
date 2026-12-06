@@ -1,44 +1,26 @@
-import { analyzeBriefing } from "@/lib/analysis/mockAnalysis";
+import { analyzeBriefing } from "@/lib/analysis/llmAnalysis";
+import { mapLlmError } from "@/lib/llm/errors";
 import type { SseRun } from "@/lib/sse/server";
 
 type RunLike = Pick<SseRun, "send" | "complete" | "fail" | "isClosed">;
 
-export type AnalysisOptions = {
-  /** Pause between steps so progress is visible in the UI. */
-  delayMs?: number;
-  /** Injectable for tests. */
-  sleep?: (ms: number) => Promise<void>;
-  /** Dev only: fail while checking reference notes. */
-  forceFail?: boolean;
-};
-
-const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-export async function runAnalysis(run: RunLike, briefing: string, options: AnalysisOptions = {}): Promise<void> {
-  const delayMs = options.delayMs ?? 700;
-  const sleep = options.sleep ?? defaultSleep;
-
+export async function runAnalysis(run: RunLike, briefing: string, signal: AbortSignal): Promise<void> {
   try {
     run.send("step.started", { stepId: "analyze", label: "Analyzing briefing" });
-    await sleep(delayMs);
+
+    const result = await analyzeBriefing(briefing, signal);
     if (run.isClosed) return; // client left
 
-    const result = analyzeBriefing(briefing);
-    run.send("step.completed", { stepId: "analyze", summary: result.analyzeSummary });
-
+    run.send("step.completed", { stepId: "analyze", summary: result.summary });
     run.send("step.started", { stepId: "references", label: "Checking reference notes" });
-    await sleep(delayMs);
-    if (run.isClosed) return;
-
-    if (options.forceFail) {
-      run.fail("analysis_failed", "The reference notes service did not respond. Please try again.", true);
-      return;
-    }
-
     run.send("step.completed", { stepId: "references", summary: result.referencesSummary });
     run.send("priorities.proposed", { priorities: result.priorities });
     run.complete();
-  } catch {
-    run.fail("analysis_failed", "The analysis failed unexpectedly. Please try again.", true);
+  } catch (err) {
+    if (signal.aborted || run.isClosed) return; // stopped or disconnected: not an error
+    const error = mapLlmError(err);
+    const detail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    console.error(`[analyze] ${error.code} (${detail})`); // server log only
+    run.fail(error.code, error.message, error.retryable);
   }
 }

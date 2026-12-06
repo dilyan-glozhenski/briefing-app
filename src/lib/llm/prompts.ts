@@ -22,8 +22,8 @@ A short numbered list.
 For follow-up questions, answer the question directly using the same briefing and priorities. You may shorten, reformat or extend earlier answers.`;
 
 /** Stops user text from closing our tags early. */
-function neutralizeTags(text: string): string {
-  return text.replace(/<\/(briefing|approved_priorities)>/gi, "<\\/$1>");
+export function neutralizeTags(text: string): string {
+  return text.replace(/<\/(briefing|approved_priorities|reference_notes)>/gi, "<\\/$1>");
 }
 
 export function buildContextBlock(briefing: string, priorities: Priority[]): string {
@@ -37,6 +37,10 @@ export type GenerateInput = {
   messages: ChatMessage[];
 };
 
+/**
+ * system prompt, then the conversation. The briefing and approved priorities are merged into the
+ * FIRST user turn, so follow-ups keep the same context without repeating it in every message.
+ */
 export function buildChatMessages({ briefing, priorities, messages }: GenerateInput): LlmMessage[] {
   const context = buildContextBlock(briefing, priorities);
   const conversation: LlmMessage[] = messages.map((m) => ({ role: m.role, content: m.content }));

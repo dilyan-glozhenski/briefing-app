@@ -2,19 +2,13 @@ import { runAnalysis } from "@/lib/analysis/runAnalysis";
 import { analyzeRequestSchema, firstIssueMessage } from "@/lib/contract/schemas";
 import { createSseRun, sseFailureResponse } from "@/lib/sse/server";
 
-const DEV_FAIL_TOKEN = "#fail";
-
+// No route segment config: with cacheComponents, POST handlers are dynamic and run on Node.js by default.
 function runIdFrom(body: unknown): string {
   if (body && typeof body === "object" && "runId" in body) {
     const id = (body as { runId: unknown }).runId;
     if (typeof id === "string" && id.length > 0 && id.length <= 128) return id;
   }
   return "unknown";
-}
-
-function delayFromEnv(): number {
-  const value = Number(process.env.MOCK_ANALYSIS_DELAY_MS ?? 700);
-  return Number.isFinite(value) && value >= 0 ? value : 700;
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -34,10 +28,7 @@ export async function POST(req: Request): Promise<Response> {
   const run = createSseRun(runId, req.signal);
 
   // Not awaited: the response streams while the analysis runs. runAnalysis never throws.
-  void runAnalysis(run, briefing, {
-    delayMs: delayFromEnv(),
-    forceFail: process.env.NODE_ENV !== "production" && briefing.includes(DEV_FAIL_TOKEN),
-  });
+  void runAnalysis(run, briefing, req.signal);
 
   return run.response;
 }

@@ -2,7 +2,23 @@ import OpenAI from "openai";
 import type { RunError } from "@/lib/contract/types";
 import { MissingApiKeyError } from "@/lib/llm/config";
 
+/** The model answered, but not in the shape we asked for (even after a retry). */
+export class InvalidModelOutputError extends Error {
+  constructor() {
+    super("Model output failed validation");
+    this.name = "InvalidModelOutputError";
+  }
+}
+
 export function mapLlmError(err: unknown): RunError {
+  if (err instanceof InvalidModelOutputError) {
+    return {
+      code: "invalid_model_output",
+      message: "The AI service returned an unexpected answer. Please try again.",
+      retryable: true,
+    };
+  }
+
   if (err instanceof MissingApiKeyError) {
     return { code: "llm_not_configured", message: "The AI service is not configured on the server.", retryable: false };
   }

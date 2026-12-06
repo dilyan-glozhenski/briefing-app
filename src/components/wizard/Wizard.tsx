@@ -7,12 +7,12 @@ import { PrioritiesStep } from "@/components/wizard/PrioritiesStep";
 import { RecommendationsStep } from "@/components/wizard/RecommendationsStep";
 import { SCENARIOS, SAMPLE_BRIEFING, type ScenarioId, type ViewState } from "@/mock/fixtures";
 import { useAnalysis } from "@/hooks/useAnalysis";
+import { useGeneration } from "@/hooks/useGeneration";
 import { Phase } from "@/lib/contract/types";
 
 export function Wizard() {
-    const [scenarioId, setScenarioId] = useState<ScenarioId>("briefing-empty");
-    const view: ViewState = SCENARIOS[scenarioId];
     const analysis = useAnalysis();
+    const generation = useGeneration();
     const [briefing, setBriefing] = useState("");
     const [phase, setPhase] = useState<Phase>("briefing");
 
@@ -21,14 +21,7 @@ export function Wizard() {
         if (outcome.status === "completed") setPhase("reviewing");
     }
 
-    const selectScenario = (id: ScenarioId) => {
-        setScenarioId(id);
-        setBriefing(SCENARIOS[id].briefing);
-        setPhase(SCENARIOS[id].phase);
-    };
-
     const onStartOver = () => {
-        setScenarioId("briefing-empty");
         setBriefing("");
         setPhase("briefing");
         analysis.reset();
@@ -42,7 +35,7 @@ export function Wizard() {
                     Start over
                 </button>
             </header>
-            <Stepper phase={view.phase} />
+            <Stepper phase={phase} />
             {phase === "briefing" && (
                 <BriefingStep
                     value={briefing}
@@ -61,19 +54,23 @@ export function Wizard() {
                     priorities={analysis.priorities}
                     onChange={analysis.setPriorities}
                     onBack={() => setPhase("briefing")}
-                    onGenerate={(approved) => { /* next step: start generation with `approved` */ }}
-                />
+                    onGenerate={(approved) => {
+                        analysis.setPriorities(approved);
+                        setPhase("generating");
+                        void generation.generate(briefing, approved);
+                    }} />
             )}
-            {view.phase === "generating" && (
+
+            {phase === "generating" && (
                 <RecommendationsStep
-                    text={view.text}
-                    status={view.runStatus}
-                    error={view.error}
-                    messages={view.messages}
-                    onStop={() => selectScenario("generation-stopped")}
-                    onRegenerate={() => selectScenario("generating-streaming")}
-                    onRetry={() => selectScenario("generating-streaming")}
-                    onSendFollowUp={() => selectScenario("followup-streaming")}
+                    text={generation.text}
+                    status={generation.status}
+                    error={generation.error}
+                    messages={generation.messages}
+                    onStop={generation.stop}
+                    onRegenerate={generation.regenerate}
+                    onRetry={generation.regenerate}
+                    onSendFollowUp={generation.sendFollowUp}
                 />
             )}
         </main>
