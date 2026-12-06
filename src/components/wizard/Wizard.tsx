@@ -5,7 +5,7 @@ import { Stepper } from "@/components/wizard/Stepper";
 import { BriefingStep } from "@/components/wizard/BriefingStep";
 import { PrioritiesStep } from "@/components/wizard/PrioritiesStep";
 import { RecommendationsStep } from "@/components/wizard/RecommendationsStep";
-import { SCENARIOS, SAMPLE_BRIEFING, type ScenarioId, type ViewState } from "@/mock/fixtures";
+import { SAMPLE_BRIEFING } from "@/data/example-briefing";
 import { useAnalysis } from "@/hooks/useAnalysis";
 import { useGeneration } from "@/hooks/useGeneration";
 import { Phase } from "@/lib/contract/types";
