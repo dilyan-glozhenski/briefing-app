@@ -35,7 +35,7 @@ export const generateRequestSchema = z
     priorities: z.array(prioritySchema).min(1, "Add at least one priority").max(MAX_PRIORITIES),
     messages: z.array(chatMessageSchema).min(1, "messages must not be empty").max(MAX_MESSAGES),
   })
-  .refine((v) => v.messages[v.messages.length - 1].role === "user", {
+  .refine((v) => v.messages.length > 0 && v.messages[v.messages.length - 1].role === "user", {
     message: "The last message must be from the user",
     path: ["messages"],
   });
